@@ -57,15 +57,29 @@ function ProductCard({ product, index, onAddToCart }) {
   const [hovered, setHovered]   = useState(false)
   const [added, setAdded]       = useState(false)
   const [imgLoaded, setImgLoaded] = useState(false)
+  const [size, setSize]         = useState(null)
+  const [sizeError, setSizeError] = useState(false)
 
   const discount = Math.round((1 - product.price / product.originalPrice) * 100)
+  const isSportswear = product.categorySlug === 'sportswear'
 
   function handleAdd(e) {
     e.stopPropagation()
-    onAddToCart?.(product)
+    if (isSportswear && !size) {
+      setSizeError(true)
+      setTimeout(() => setSizeError(false), 800)
+      return
+    }
+    onAddToCart?.(product, size)
     setAdded(true)
     setTimeout(() => setAdded(false), 1600)
   }
+
+  const buttonText = added
+    ? '✓  ADDED TO CART'
+    : (isSportswear && !size)
+      ? 'CHOOSE SIZE'
+      : 'ADD TO CART'
 
   return (
     <article
@@ -135,7 +149,7 @@ function ProductCard({ product, index, onAddToCart }) {
             style={{ background: '#caff00', color: '#000', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.12em' }}
           >
             <ShoppingCart size={12} strokeWidth={2.5} />
-            QUICK ADD
+            {isSportswear && !size ? 'CHOOSE SIZE' : 'QUICK ADD'}
           </button>
         </div>
       </div>
@@ -164,6 +178,43 @@ function ProductCard({ product, index, onAddToCart }) {
           </span>
         </div>
 
+        {/* Size Selection for Sportswear */}
+        {isSportswear && (
+          <div
+            className="flex flex-col gap-1.5 my-1 transition-all duration-200"
+            style={{
+              padding: sizeError ? '4px' : '0px',
+              border: sizeError ? '1px solid #ff3333' : '1px solid transparent',
+              borderRadius: 8,
+              background: sizeError ? 'rgba(255,51,51,0.05)' : 'transparent',
+            }}
+          >
+            <span className="text-[10px] tracking-wider font-semibold" style={{ color: sizeError ? '#ff3333' : '#666' }}>
+              {sizeError ? '⚠️ SELECT SIZE FIRST:' : 'SELECT SIZE:'}
+            </span>
+            <div className="flex gap-1.5">
+              {['S', 'M', 'L', 'XL'].map((sz) => (
+                <button
+                  key={sz}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setSize(sz)
+                    setSizeError(false)
+                  }}
+                  className="w-7 h-7 rounded text-[11px] font-bold transition-all duration-200"
+                  style={{
+                    background: size === sz ? '#caff00' : 'rgba(255,255,255,0.03)',
+                    color: size === sz ? '#000' : '#888',
+                    border: size === sz ? '1px solid #caff00' : '1px solid rgba(255,255,255,0.06)',
+                  }}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* CTA Button */}
         <button
           id={`atc-${product.id}`}
@@ -179,7 +230,7 @@ function ProductCard({ product, index, onAddToCart }) {
           onMouseEnter={(e) => { if (!added) { e.currentTarget.style.background='#caff00'; e.currentTarget.style.color='#000'; e.currentTarget.style.border='1px solid #caff00' } }}
           onMouseLeave={(e) => { if (!added) { e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#caff00'; e.currentTarget.style.border='1px solid rgba(202,255,0,0.4)' } }}
         >
-          {added ? '✓  ADDED TO CART' : 'ADD TO CART'}
+          {buttonText}
         </button>
       </div>
     </article>
@@ -243,11 +294,19 @@ export default function CategoryPage({ categorySlug, onBack, onAddToCart }) {
   const [cartToast, setCartToast]   = useState(null)
   const [activeGender, setGender]   = useState('All') // 'All', 'Men', 'Women'
 
-  const meta = CATEGORY_MAP[categorySlug] ?? { label: categorySlug, description: '', heroImage: null }
+  const meta = categorySlug === 'all'
+    ? {
+        label: 'All Products',
+        description: 'Explore our complete elite collection of supplements, sportswear, equipment, and accessories.',
+        heroImage: '/Supplements/WhatsApp Image 2026-05-26 at 15.37.38.jpeg'
+      }
+    : (CATEGORY_MAP[categorySlug] ?? { label: categorySlug, description: '', heroImage: null })
 
   /* Filter + sort + search */
   const products = useMemo(() => {
-    let list = PRODUCTS.filter((p) => p.categorySlug === categorySlug)
+    let list = categorySlug === 'all'
+      ? PRODUCTS
+      : PRODUCTS.filter((p) => p.categorySlug === categorySlug)
 
     if (categorySlug === 'sportswear' && activeGender !== 'All') {
       list = list.filter((p) => p.gender === activeGender)
@@ -275,7 +334,7 @@ export default function CategoryPage({ categorySlug, onBack, onAddToCart }) {
   /* Available badge filters for this category */
   const availableFilters = useMemo(() => {
     const all = PRODUCTS.filter((p) => {
-      if (p.categorySlug !== categorySlug) return false
+      if (categorySlug !== 'all' && p.categorySlug !== categorySlug) return false
       if (categorySlug === 'sportswear' && activeGender !== 'All') return p.gender === activeGender
       return true
     }).map((p) => p.badge.toUpperCase())
@@ -289,13 +348,13 @@ export default function CategoryPage({ categorySlug, onBack, onAddToCart }) {
   }
 
   const totalCount = PRODUCTS.filter((p) => {
-    if (p.categorySlug !== categorySlug) return false
+    if (categorySlug !== 'all' && p.categorySlug !== categorySlug) return false
     if (categorySlug === 'sportswear' && activeGender !== 'All') return p.gender === activeGender
     return true
   }).length
 
   return (
-    <div className="min-h-screen" style={{ background: '#080808', color: '#fff' }}>
+    <div className="min-h-screen pt-[72px]" style={{ background: '#080808', color: '#fff' }}>
 
       {/* ─────── HERO BANNER ─────── */}
       <div className="relative overflow-hidden" style={{ height: 220 }}>

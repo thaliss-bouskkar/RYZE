@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import CategoryPage from './components/CategoryPage'
+import CartDrawer from './components/CartDrawer'
+import InfoPage from './components/InfoPage'
+import { PRODUCTS as CATALOG_PRODUCTS } from './data/products'
 import {
   ShoppingCart,
   User,
@@ -106,7 +109,6 @@ const CATEGORIES = [
     slug: 'supplements',
     image:
       'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80&auto=format&fit=crop',
-    count: '120+ Products',
   },
   {
     label: 'Sportswear',
@@ -114,7 +116,6 @@ const CATEGORIES = [
     slug: 'sportswear',
     image:
       'https://images.unsplash.com/photo-1483721310020-03333e577078?w=800&q=80&auto=format&fit=crop',
-    count: '80+ Products',
   },
   {
     label: 'Equipment',
@@ -122,7 +123,6 @@ const CATEGORIES = [
     slug: 'equipment',
     image:
       'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=80&auto=format&fit=crop',
-    count: '200+ Products',
   },
   {
     label: 'Accessories',
@@ -130,7 +130,6 @@ const CATEGORIES = [
     slug: 'accessoire',
     image:
       'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=800&q=80&auto=format&fit=crop',
-    count: '90+ Products',
   },
 ]
 
@@ -139,12 +138,18 @@ const CATEGORIES = [
 ───────────────────────────────────────────── */
 
 /** Animated neon "RYZE HUB" logo */
-function Logo() {
+function Logo({ onClick }) {
   return (
     <a
       href="#"
       id="logo-link"
-      className="flex items-center select-none"
+      onClick={(e) => {
+        if (onClick) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      className="flex items-center select-none cursor-pointer"
     >
       <img
         src="/logo.png"
@@ -193,12 +198,27 @@ function StarRow({ rating, reviews }) {
 function ProductCard({ product, onAddToCart }) {
   const [hovered, setHovered] = useState(false)
   const [added, setAdded] = useState(false)
+  const [size, setSize] = useState(null)
+  const [sizeError, setSizeError] = useState(false)
+
+  const isSportswear = product.category === 'Sportswear' || product.categorySlug === 'sportswear'
 
   function handleAdd() {
-    onAddToCart(product)
+    if (isSportswear && !size) {
+      setSizeError(true)
+      setTimeout(() => setSizeError(false), 800)
+      return
+    }
+    onAddToCart(product, size)
     setAdded(true)
     setTimeout(() => setAdded(false), 1400)
   }
+
+  const buttonText = added
+    ? '✓ ADDED TO CART'
+    : (isSportswear && !size)
+      ? 'CHOOSE SIZE'
+      : 'ADD TO CART'
 
   return (
     <article
@@ -260,7 +280,7 @@ function ProductCard({ product, onAddToCart }) {
             }}
           >
             <Plus size={14} strokeWidth={3} />
-            QUICK ADD
+            {isSportswear && !size ? 'CHOOSE SIZE' : 'QUICK ADD'}
           </button>
         </div>
       </div>
@@ -289,6 +309,43 @@ function ProductCard({ product, onAddToCart }) {
           </span>
         </div>
 
+        {/* Size Selection for Sportswear */}
+        {isSportswear && (
+          <div
+            className="flex flex-col gap-1.5 my-1 transition-all duration-200"
+            style={{
+              padding: sizeError ? '4px' : '0px',
+              border: sizeError ? '1px solid #ff3333' : '1px solid transparent',
+              borderRadius: 8,
+              background: sizeError ? 'rgba(255,51,51,0.05)' : 'transparent',
+            }}
+          >
+            <span className="text-[10px] tracking-wider font-semibold" style={{ color: sizeError ? '#ff3333' : '#666' }}>
+              {sizeError ? '⚠️ SELECT SIZE FIRST:' : 'SELECT SIZE:'}
+            </span>
+            <div className="flex gap-1.5">
+              {['S', 'M', 'L', 'XL'].map((sz) => (
+                <button
+                  key={sz}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setSize(sz)
+                    setSizeError(false)
+                  }}
+                  className="w-7 h-7 rounded text-[11px] font-bold transition-all duration-200"
+                  style={{
+                    background: size === sz ? '#caff00' : 'rgba(255,255,255,0.03)',
+                    color: size === sz ? '#000' : '#888',
+                    border: size === sz ? '1px solid #caff00' : '1px solid rgba(255,255,255,0.06)',
+                  }}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Add to Cart button */}
         <button
           id={`add-to-cart-${product.id}`}
@@ -302,7 +359,7 @@ function ProductCard({ product, onAddToCart }) {
             border: added ? '1.5px solid #caff00' : '1.5px solid transparent',
           }}
         >
-          {added ? '✓ ADDED TO CART' : 'ADD TO CART'}
+          {buttonText}
         </button>
       </div>
     </article>
@@ -339,6 +396,7 @@ function TickerStrip() {
 /** Category card */
 function CategoryCard({ cat, onClick }) {
   const [hovered, setHovered] = useState(false)
+  const count = CATALOG_PRODUCTS.filter((p) => p.categorySlug === cat.slug).length
   return (
     <a
       href={cat.href}
@@ -373,7 +431,7 @@ function CategoryCard({ cat, onClick }) {
       />
       <div className="absolute bottom-0 left-0 right-0 p-5">
         <p className="text-xs font-medium tracking-widest mb-1" style={{ color: '#caff00', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.14em' }}>
-          {cat.count}
+          {count} Product{count !== 1 ? 's' : ''}
         </p>
         <div className="flex items-center justify-between">
           <h3 className="font-headline font-black text-2xl text-white uppercase tracking-wider"
@@ -399,10 +457,16 @@ function CategoryCard({ cat, onClick }) {
    MAIN APP
 ───────────────────────────────────────────── */
 export default function App() {
-  const [cartCount, setCartCount] = useState(0)
+  const [cartItems, setCartItems] = useState([])
+  const [cartOpen, setCartOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [currentCategory, setCurrentCategory] = useState(null) // null = homepage
+  const [currentInfoPage, setCurrentInfoPage] = useState(null)
+  const [promoEmail, setPromoEmail] = useState('')
+  const [promoSuccess, setPromoSuccess] = useState(false)
+
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
 
   useEffect(() => {
     function onScroll() {
@@ -412,19 +476,31 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  function addToCart() {
-    setCartCount((c) => c + 1)
+  function addToCart(product, size = null) {
+    const cartItemId = product.id + (size ? '-' + size : '')
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.id === cartItemId)
+      if (existing) {
+        return prev.map((item) =>
+          item.id === cartItemId ? { ...item, quantity: item.quantity + 1 } : item
+        )
+      }
+      return [...prev, { ...product, id: cartItemId, originalProductId: product.id, size, quantity: 1 }]
+    })
   }
 
-  /* If a category is selected, render CategoryPage */
-  if (currentCategory) {
-    return (
-      <CategoryPage
-        categorySlug={currentCategory}
-        onBack={() => setCurrentCategory(null)}
-        onAddToCart={addToCart}
-      />
+  function updateCartQuantity(id, quantity) {
+    if (quantity <= 0) {
+      removeFromCart(id)
+      return
+    }
+    setCartItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
     )
+  }
+
+  function removeFromCart(id) {
+    setCartItems((prev) => prev.filter((item) => item.id !== id))
   }
 
   return (
@@ -456,7 +532,7 @@ export default function App() {
 
             {/* ── LEFT: Logo ── */}
             <div className="flex-shrink-0 z-10">
-              <Logo />
+              <Logo onClick={() => { setCurrentCategory(null); setCurrentInfoPage(null) }} />
             </div>
 
             {/* ── CENTER: Nav links perfectly centered ── */}
@@ -469,7 +545,11 @@ export default function App() {
                   key={link.label}
                   href={link.href}
                   id={`nav-${link.label.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={(e) => { e.preventDefault(); setCurrentCategory(link.slug) }}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    setCurrentInfoPage(null)
+                    setCurrentCategory(link.slug)
+                  }}
                   className="group relative px-4 py-2 text-sm font-medium text-gray-400 hover:text-white transition-all duration-200 rounded-lg hover:bg-white/[0.05] cursor-pointer"
                   style={{ fontFamily: 'Inter, sans-serif' }}
                 >
@@ -484,18 +564,11 @@ export default function App() {
 
             {/* ── RIGHT: Actions ── */}
             <div className="flex items-center gap-1.5 z-10">
-              {/* Account */}
-              <button
-                id="user-icon-btn"
-                aria-label="Account"
-                className="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-white hover:bg-white/[0.06] transition-all duration-200"
-              >
-                <User size={17} />
-              </button>
 
               {/* Cart */}
               <button
                 id="cart-icon-btn"
+                onClick={() => setCartOpen(true)}
                 aria-label={`Shopping cart, ${cartCount} items`}
                 className="relative flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-white hover:bg-white/[0.06] transition-all duration-200"
               >
@@ -557,7 +630,12 @@ export default function App() {
               <a
                 key={link.label}
                 href={link.href}
-                onClick={(e) => { e.preventDefault(); setCurrentCategory(link.slug); setMobileMenuOpen(false) }}
+                onClick={(e) => {
+                  e.preventDefault()
+                  setCurrentInfoPage(null)
+                  setCurrentCategory(link.slug)
+                  setMobileMenuOpen(false)
+                }}
                 className="flex items-center justify-between px-3 py-3.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/[0.05] transition-all duration-200 cursor-pointer"
                 style={{ fontFamily: 'Inter, sans-serif' }}
               >
@@ -579,7 +657,14 @@ export default function App() {
         </div>
       </header>
 
-      {/* ── HERO SECTION ── */}
+      {currentInfoPage ? (
+        <InfoPage
+          pageKey={currentInfoPage}
+          onBack={() => setCurrentInfoPage(null)}
+        />
+      ) : !currentCategory ? (
+        <>
+          {/* ── HERO SECTION ── */}
       <section
         id="hero"
         className="relative min-h-screen flex items-center overflow-hidden"
@@ -609,7 +694,7 @@ export default function App() {
         />
 
         {/* Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 lg:pt-28 lg:pb-0">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-24 lg:pt-28 lg:pb-16">
           <div className="max-w-3xl">
             {/* Eyebrow */}
             <div className="animate-fade-in-up flex items-center gap-3 mb-6">
@@ -680,9 +765,9 @@ export default function App() {
               </a>
             </div>
 
-            {/* Stats row */}
-            <div className="animate-fade-in-up-delay-3 flex flex-wrap gap-8 mt-14 pt-10"
-              style={{ borderTop: '1px solid #1f1f1f' }}>
+             {/* Stats row */}
+             <div className="animate-fade-in-up-delay-3 flex flex-wrap gap-8 mt-4 pt-5"
+               style={{ borderTop: '1px solid #1f1f1f' }}>
               {[
                 { value: '50K+', label: 'Athletes' },
                 { value: '500+', label: 'Products' },
@@ -707,12 +792,12 @@ export default function App() {
         </div>
 
         {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
-          <span className="text-xs text-gray-600 tracking-widest uppercase"
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 animate-bounce z-20">
+          <span className="text-[10px] text-gray-600 tracking-widest uppercase"
             style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.16em' }}>
             Scroll
           </span>
-          <div className="w-px h-8" style={{ background: 'linear-gradient(to bottom, #caff00, transparent)' }} />
+          <div className="w-px h-6" style={{ background: 'linear-gradient(to bottom, #caff00, transparent)' }} />
         </div>
       </section>
 
@@ -763,7 +848,8 @@ export default function App() {
             </div>
             <a
               href="#"
-              className="hidden sm:flex items-center gap-2 text-sm font-bold tracking-widest uppercase text-gray-400 hover:text-white transition-colors group"
+              onClick={(e) => { e.preventDefault(); setCurrentCategory('all') }}
+              className="hidden sm:flex items-center gap-2 text-sm font-bold tracking-widest uppercase text-gray-400 hover:text-white transition-colors group cursor-pointer"
               style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.12em' }}
             >
               VIEW ALL
@@ -805,7 +891,8 @@ export default function App() {
             </div>
             <a
               href="#"
-              className="hidden sm:flex items-center gap-2 text-sm font-bold tracking-widest uppercase text-gray-400 hover:text-white transition-colors group"
+              onClick={(e) => { e.preventDefault(); setCurrentCategory('all') }}
+              className="hidden sm:flex items-center gap-2 text-sm font-bold tracking-widest uppercase text-gray-400 hover:text-white transition-colors group cursor-pointer"
               style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.12em' }}
             >
               ALL PRODUCTS
@@ -852,42 +939,74 @@ export default function App() {
             Use code <strong style={{ color: '#caff00' }}>RYZE20</strong> at checkout. Valid on all products sitewide.
           </p>
           {/* Email form */}
-          <form
-            id="promo-form"
-            onSubmit={(e) => e.preventDefault()}
-            className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto"
-          >
-            <input
-              id="promo-email"
-              type="email"
-              placeholder="Enter your email..."
-              className="flex-1 px-5 py-3.5 rounded-xl text-sm text-white placeholder-gray-600 outline-none transition-all duration-200"
-              style={{
-                background: '#111',
-                border: '1.5px solid #222',
-                fontFamily: 'Inter, sans-serif',
+          {promoSuccess ? (
+            <div className="animate-fade-in py-4 flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                style={{ background: 'rgba(202,255,0,0.1)', border: '1px solid #caff00' }}>
+                <span className="text-[#caff00] font-black text-xl">✓</span>
+              </div>
+              <p className="font-headline font-black text-xl uppercase tracking-widest text-[#caff00]"
+                style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
+                DISCOUNT APPLIED!
+              </p>
+              <p className="text-sm text-gray-400">
+                Check your inbox at <strong className="text-white">{promoEmail}</strong> for your 20% OFF code.
+              </p>
+            </div>
+          ) : (
+            <form
+              id="promo-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (promoEmail.trim()) {
+                  setPromoSuccess(true)
+                }
               }}
-              onFocus={(e) => (e.target.style.borderColor = '#caff00')}
-              onBlur={(e) => (e.target.style.borderColor = '#222')}
-            />
-            <button
-              id="promo-submit"
-              type="submit"
-              className="flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95 whitespace-nowrap"
-              style={{
-                background: '#caff00',
-                color: '#000',
-                fontFamily: 'Barlow Condensed, sans-serif',
-                letterSpacing: '0.14em',
-                boxShadow: '0 0 20px rgba(202,255,0,0.3)',
-              }}
+              className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto"
             >
-              <Mail size={15} />
-              CLAIM DISCOUNT
-            </button>
-          </form>
+              <input
+                id="promo-email"
+                type="email"
+                required
+                value={promoEmail}
+                onChange={(e) => setPromoEmail(e.target.value)}
+                placeholder="Enter your email..."
+                className="flex-1 px-5 py-3.5 rounded-xl text-sm text-white placeholder-gray-600 outline-none transition-all duration-200"
+                style={{
+                  background: '#111',
+                  border: '1.5px solid #222',
+                  fontFamily: 'Inter, sans-serif',
+                }}
+                onFocus={(e) => (e.target.style.borderColor = '#caff00')}
+                onBlur={(e) => (e.target.style.borderColor = '#222')}
+              />
+              <button
+                id="promo-submit"
+                type="submit"
+                className="flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-200 hover:scale-105 active:scale-95 whitespace-nowrap"
+                style={{
+                  background: '#caff00',
+                  color: '#000',
+                  fontFamily: 'Barlow Condensed, sans-serif',
+                  letterSpacing: '0.14em',
+                  boxShadow: '0 0 20px rgba(202,255,0,0.3)',
+                }}
+              >
+                <Mail size={15} />
+                CLAIM DISCOUNT
+              </button>
+            </form>
+          )}
         </div>
       </section>
+        </>
+      ) : (
+        <CategoryPage
+          categorySlug={currentCategory}
+          onBack={() => setCurrentCategory(null)}
+          onAddToCart={addToCart}
+        />
+      )}
 
       {/* ── FOOTER ── */}
       <footer
@@ -899,7 +1018,7 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
             {/* Brand col */}
             <div className="md:col-span-1">
-              <Logo />
+              <Logo onClick={() => { setCurrentCategory(null); setCurrentInfoPage(null) }} />
               <p className="text-xs text-gray-600 mt-3 leading-relaxed max-w-xs">
                 Premium fitness products for serious athletes. Elevate your performance, one rep at a time.
               </p>
@@ -959,7 +1078,44 @@ export default function App() {
                     <li key={link}>
                       <a
                         href="#"
-                        className="text-xs text-gray-600 hover:text-white transition-colors duration-200"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          const lowerLink = link.toLowerCase()
+                          if (lowerLink === 'supplements') {
+                            setCurrentInfoPage(null)
+                            setCurrentCategory('supplements')
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                            return
+                          }
+                          if (lowerLink === 'sportswear') {
+                            setCurrentInfoPage(null)
+                            setCurrentCategory('sportswear')
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                            return
+                          }
+                          if (lowerLink === 'equipment') {
+                            setCurrentInfoPage(null)
+                            setCurrentCategory('equipment')
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                            return
+                          }
+                          if (lowerLink === 'accessories') {
+                            setCurrentInfoPage(null)
+                            setCurrentCategory('accessoire')
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                            return
+                          }
+                          if (lowerLink === 'new arrivals' || lowerLink === 'sale') {
+                            setCurrentInfoPage(null)
+                            setCurrentCategory('all')
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                            return
+                          }
+                          setCurrentCategory(null)
+                          setCurrentInfoPage(lowerLink.replace(/\s+/g, '-'))
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        className="text-xs text-gray-600 hover:text-white transition-colors duration-200 cursor-pointer"
                       >
                         {link}
                       </a>
@@ -992,6 +1148,14 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <CartDrawer
+        isOpen={cartOpen}
+        onClose={() => setCartOpen(false)}
+        items={cartItems}
+        onUpdateQuantity={updateCartQuantity}
+        onRemove={removeFromCart}
+      />
     </div>
   )
 }
