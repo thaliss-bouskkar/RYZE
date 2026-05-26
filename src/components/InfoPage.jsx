@@ -262,7 +262,13 @@ export default function InfoPage({ pageKey, onBack }) {
                     </h4>
                     <p className="text-[11px] text-gray-500 mt-1">{pos.location} · {pos.dept}</p>
                   </div>
-                  <button onClick={() => alert(`Application submitted for ${pos.title}!`)} className="px-4 py-2 rounded-lg bg-[#caff00] text-black font-black text-xs tracking-wider uppercase active:scale-95 transition-transform">
+                  <button
+                    onClick={() => {
+                      const message = `Hello RYZE HUB, I would like to apply for the position of "${pos.title}" (${pos.location}). Please let me know the application process.`
+                      window.open(`https://wa.me/212762595703?text=${encodeURIComponent(message)}`, '_blank')
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[#caff00] text-black font-black text-xs tracking-wider uppercase active:scale-95 transition-transform"
+                  >
                     APPLY
                   </button>
                 </div>
@@ -297,8 +303,14 @@ export default function InfoPage({ pageKey, onBack }) {
             <h3 className="font-headline font-black text-3xl uppercase tracking-wider text-white">ATHLETE AFFILIATE PROGRAM</h3>
             <p className="max-w-md mx-auto mt-3">Represent the absolute best brand in the fitness space. Earn 10% commission on every order processed using your code.</p>
             <div className="py-6">
-              <button onClick={() => alert('Affiliate Application Form opened!')} className="px-8 py-3.5 rounded-xl bg-[#caff00] text-black font-black text-sm tracking-widest uppercase active:scale-95 transition-transform"
-                style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
+              <button
+                onClick={() => {
+                  const message = 'Hello RYZE HUB, I would like to join the Athlete Affiliate Program! Please let me know the details.'
+                  window.open(`https://wa.me/212762595703?text=${encodeURIComponent(message)}`, '_blank')
+                }}
+                className="px-8 py-3.5 rounded-xl bg-[#caff00] text-black font-black text-sm tracking-widest uppercase active:scale-95 transition-transform"
+                style={{ fontFamily: 'Barlow Condensed, sans-serif' }}
+              >
                 APPLY TO JOIN THE TEAM
               </button>
             </div>

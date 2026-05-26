@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
 
-export default function CartDrawer({ isOpen, onClose, items, onUpdateQuantity, onRemove }) {
+export default function CartDrawer({ isOpen, onClose, items, onUpdateQuantity, onRemove, onClearCart }) {
   const [isRendered, setIsRendered] = useState(false)
   const [slideIn, setSlideIn] = useState(false)
 
@@ -38,6 +38,22 @@ export default function CartDrawer({ isOpen, onClose, items, onUpdateQuantity, o
   const isFreeShipping = subtotal >= shippingThreshold
   const amountToFreeShipping = shippingThreshold - subtotal
   const total = subtotal + (isFreeShipping || subtotal === 0 ? 0 : shippingCost)
+
+  function handleWhatsAppCheckout() {
+    let message = `⚡ NEW ORDER - RYZE HUB ⚡\n\n`
+    items.forEach((item, index) => {
+      const sizeStr = item.size ? ` (Size: ${item.size})` : ''
+      message += `${index + 1}. ${item.name}${sizeStr} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}\n`
+    })
+    message += `\nSubtotal: $${subtotal.toFixed(2)}`
+    message += `\nShipping: ${isFreeShipping ? 'FREE' : `$${shippingCost.toFixed(2)}`}`
+    message += `\nTotal: $${total.toFixed(2)}\n\nThank you for choosing RYZE HUB!`
+
+    const encodedMessage = encodeURIComponent(message)
+    window.open(`https://wa.me/212762595703?text=${encodedMessage}`, '_blank')
+    if (onClearCart) onClearCart()
+    if (onClose) onClose()
+  }
 
   return (
     <div
@@ -279,24 +295,15 @@ export default function CartDrawer({ isOpen, onClose, items, onUpdateQuantity, o
 
             {/* Checkout Button */}
             <button
-              onClick={() => {
-                alert('Order processed! Thank you for choosing RYZE HUB.')
-              }}
-              className="group w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-sm tracking-widest uppercase transition-all duration-200 active:scale-[0.98]"
+              onClick={handleWhatsAppCheckout}
+              className="w-full bg-[#caff00] text-black font-black uppercase py-4 rounded-md transition-all duration-200 active:scale-[0.98]"
               style={{
-                background: '#caff00',
-                color: '#000',
                 fontFamily: 'Barlow Condensed, sans-serif',
                 letterSpacing: '0.15em',
                 boxShadow: '0 0 25px rgba(202,255,0,0.2)',
               }}
             >
-              PROCEED TO SECURE CHECKOUT
-              <ArrowRight
-                size={16}
-                className="transition-transform duration-200 group-hover:translate-x-1"
-                strokeWidth={2.5}
-              />
+              PROCEED TO SECURE CHECKOUT ➔
             </button>
           </div>
         )}

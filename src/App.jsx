@@ -1155,6 +1155,7 @@ export default function App() {
         items={cartItems}
         onUpdateQuantity={updateCartQuantity}
         onRemove={removeFromCart}
+        onClearCart={() => setCartItems([])}
       />
     </div>
   )
